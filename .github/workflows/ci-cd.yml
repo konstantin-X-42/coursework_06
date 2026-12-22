@@ -86,4 +86,5 @@ jobs:
             cd ~/app
             git pull origin ${{ github.ref_name }}
             docker compose up -d --build
+            docker compose restart nginx
             docker image prune -f
