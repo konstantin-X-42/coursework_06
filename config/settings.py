@@ -66,11 +66,11 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',  # БЗ PostgresSQL
-        'NAME': os.getenv('NAME'),  # импорт из .env
-        'USER': os.getenv('USER'),  # импорт из .env
-        'PASSWORD': os.getenv('PASSWORD'),  # импорт из .env
-        'HOST': os.getenv('HOST'),  # импорт из .env
-        'PORT': os.getenv('PORT'),  # импорт из .env
+        'NAME': os.getenv('DATABASE_NAME') or os.getenv('NAME'),  # импорт из .env
+        'USER': os.getenv('DATABASE_USER') or os.getenv('USER'),  # импорт из .env
+        'PASSWORD': os.getenv('DATABASE_PASSWORD') or os.getenv('PASSWORD'),  # импорт из .env
+        'HOST': os.getenv('DATABASE_HOST') or os.getenv('HOST'),  # импорт из .env
+        'PORT': os.getenv('DATABASE_PORT') or os.getenv('PORT'),  # импорт из .env
     }
 }
 
