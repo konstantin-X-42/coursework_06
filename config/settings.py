@@ -76,21 +76,9 @@ DATABASES = {
         'PASSWORD': os.getenv('DATABASE_PASSWORD') or os.getenv('PASSWORD'),  # импорт из .env
         'HOST': (os.getenv('DATABASE_HOST') or os.getenv('HOST')) if IS_DOCKER else '127.0.0.1',  # импорт из .env
         'PORT': os.getenv('DATABASE_PORT') or os.getenv('PORT') or '5432',  # импорт из .env
-        # 'HOST': (os.getenv('DATABASE_HOST') or os.getenv('HOST')) if IS_DOCKER else '127.0.0.1',  # импорт из .env
-        # 'PORT': (os.getenv('DATABASE_PORT') or os.getenv('PORT')) if IS_DOCKER else '5433',  # импорт из .env
     }
 }
 
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.postgresql',  # БЗ PostgresSQL
-#         'NAME': os.getenv('DATABASE_NAME') or os.getenv('NAME'),  # импорт из .env
-#         'USER': os.getenv('DATABASE_USER') or os.getenv('USER'),  # импорт из .env
-#         'PASSWORD': os.getenv('DATABASE_PASSWORD') or os.getenv('PASSWORD'),  # импорт из .env
-#         'HOST': os.getenv('DATABASE_HOST') or os.getenv('HOST'),  # импорт из .env
-#         'PORT': os.getenv('DATABASE_PORT') or os.getenv('PORT'),  # импорт из .env
-#     }
-# }
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -150,8 +138,6 @@ CORS_ALLOWED_ORIGINS = os.getenv(
 # 06-К Настраиваем брокер Redis для Celery: внутри Docker используем сервис 'redis', а локально на ПК — '127.0.0.1'
 CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL') if IS_DOCKER else 'redis://127.0.0.1:6379/0'
 CELERY_RESULT_BACKEND = os.getenv('CELERY_RESULT_BACKEND') if IS_DOCKER else 'redis://127.0.0.1:6379/0'
-# CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL', 'redis://127.0.0.1:6379/0')
-# CELERY_RESULT_BACKEND = os.getenv('CELERY_RESULT_BACKEND', 'redis://127.0.0.1:6379/0')
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_TASK_TRACK_STARTED = True
 CELERY_TASK_TIME_LIMIT = 30 * 60
