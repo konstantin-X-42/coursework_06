@@ -164,3 +164,6 @@ flake8 --max-line-length=119 --exclude=migrations,.venv
 
 #### 06-К Установка Gunicorn для продакшн-запуска
 poetry add gunicorn
+
+#### 06-К Принудительно пересобираем свежие образы сервисов из исходного кода и запускаем весь проект в Docker-контейнерах.
+docker compose up --build
