@@ -1,0 +1,21 @@
+# 06-К Исключаем файл с реальными секретами и токенами
+.env
+.env.*
+!.env.sample
+
+# 06-К Исключаем служебные файлы Git, IDE и отчёты покрытия тестами
+.git
+.gitignore
+.idea
+.vscode
+.coverage
+.coveragerc
+celerybeat-schedule*
+
+# 06-К Исключаем кэш Python и виртуальные окружения
+__pycache__
+*.py[cod]
+*$py.class
+venv/
+.venv/
+staticfiles/

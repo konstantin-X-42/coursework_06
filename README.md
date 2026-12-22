@@ -149,6 +149,8 @@ from habits.services import send_telegram_message
 
 send_telegram_message('1016577309', 'Тестовое сообщение от SkeyCreziBot!')
 
+
+
 #### Установка инструментов для проверки покрытия тестами и PEP 8
 poetry add --group dev coverage flake8
 
@@ -159,3 +161,6 @@ coverage report -m
 
 #### Форматер текста PEP 8
 flake8 --max-line-length=119 --exclude=migrations,.venv
+
+#### 06-К Установка Gunicorn для продакшн-запуска
+poetry add gunicorn
