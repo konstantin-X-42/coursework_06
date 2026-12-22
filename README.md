@@ -123,6 +123,7 @@ poetry add celery redis django-celery-beat requests eventlet
 
 
 
+### Запускаем сервер
 #### Запускаем локальный сервер Redis через ярлык в Windows (в новой вкладке терминала)
 Start-Process "C:\Users\User\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\redis-server.lnk"
 
@@ -132,6 +133,9 @@ celery -A config worker -l info -P eventlet
 
 #### Вкладка 2 (Celery Beat)
 celery -A config beat -l info
+
+#### Запускаем сервер через кнопку RUN или камандой
+python manage.py runserver
 
 #### Остановка обработчика Celery Worker и планировщика celery-beat
 Ctrl + C
