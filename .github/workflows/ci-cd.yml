@@ -2,9 +2,9 @@ name: CI/CD Pipeline
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [ main, feature ]
   pull_request:
-    branches: [ main, develop ]
+    branches: [ main, feature ]
 
 jobs:
   # 06-К Этап 1: Проверка стиля кода (PEP 8) и запуск автотестов
