@@ -10,7 +10,8 @@ SECRET_KEY = os.getenv('SECRET_KEY')
 
 DEBUG = os.getenv('DEBUG', 'False') == 'True'
 
-ALLOWED_HOSTS = []
+# 06-К Разрешаем хосты из переменной окружения для безопасного деплоя на сервер
+ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '127.0.0.1,localhost').split(',')
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -62,16 +63,22 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
+
+# 06-К Определяем, запущено ли приложение внутри Docker-контейнера (по наличию системного файла /.dockerenv)
+IS_DOCKER = os.path.exists('/.dockerenv')
+
+# 06-К Подключаем PostgreSQL: в Docker используем хост 'db' и порт 5432, а локально на ПК — '127.0.0.1' и порт 5433
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',  # БЗ PostgresSQL
-        'NAME': os.getenv('NAME'),  # импорт из .env
-        'USER': os.getenv('USER'),  # импорт из .env
-        'PASSWORD': os.getenv('PASSWORD'),  # импорт из .env
-        'HOST': os.getenv('HOST'),  # импорт из .env
-        'PORT': os.getenv('PORT'),  # импорт из .env
+        'NAME': os.getenv('DATABASE_NAME') or os.getenv('NAME'),  # импорт из .env
+        'USER': os.getenv('DATABASE_USER') or os.getenv('USER'),  # импорт из .env
+        'PASSWORD': os.getenv('DATABASE_PASSWORD') or os.getenv('PASSWORD'),  # импорт из .env
+        'HOST': (os.getenv('DATABASE_HOST') or os.getenv('HOST')) if IS_DOCKER else '127.0.0.1',  # импорт из .env
+        'PORT': os.getenv('DATABASE_PORT') or os.getenv('PORT') or '5432',  # импорт из .env
     }
 }
+
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -97,7 +104,9 @@ USE_I18N = True
 
 USE_TZ = True
 
-STATIC_URL = 'static/'
+# 06-К Указываем директорию для сбора всех статических файлов (для отдачи через Nginx)
+STATIC_URL = '/static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 MAILERS = {
     'default': {
@@ -124,9 +133,11 @@ CORS_ALLOWED_ORIGINS = os.getenv(
     'http://127.0.0.1:8000,http://localhost:8000'
 ).split(',')
 
-# Настройки Celery и Redis
-CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL', 'redis://127.0.0.1:6379/0')
-CELERY_RESULT_BACKEND = os.getenv('CELERY_RESULT_BACKEND', 'redis://127.0.0.1:6379/0')
+
+# # Настройки Celery и Redis
+# 06-К Настраиваем брокер Redis для Celery: внутри Docker используем сервис 'redis', а локально на ПК — '127.0.0.1'
+CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL') if IS_DOCKER else 'redis://127.0.0.1:6379/0'
+CELERY_RESULT_BACKEND = os.getenv('CELERY_RESULT_BACKEND') if IS_DOCKER else 'redis://127.0.0.1:6379/0'
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_TASK_TRACK_STARTED = True
 CELERY_TASK_TIME_LIMIT = 30 * 60

@@ -1,6 +1,6 @@
 # Трекер полезных привычек (Habit Tracker API)<img width="137" height="41" alt="Skypro" src="https://github.com/user-attachments/assets/ac708293-d4d3-4222-980d-a89643052ae0" />
 
-Backend-часть веб-приложения для создания и отслеживания полезных привычек, вдохновлённая книгой Джеймса Клира «Атомные привычки». Проект реализован на **Django REST Framework** с использованием JWT-авторизации, отложенных и периодических задач через **Celery + Redis** и автоматической рассылки напоминаний в **Telegram**.
+Backend-часть веб-приложения для создания и отслеживания полезных привычек, вдохновлённая книгой Джеймса Клира «Атомные привычки». Проект реализован на **Django REST Framework** с использованием JWT-авторизации, отложенных и периодических задач через **Celery + Redis**, автоматической рассылки напоминаний в **Telegram**, полной контейнеризации через **Docker Compose + Nginx + Gunicorn** и автоматического деплоя на сервер **Yandex Cloud** с помощью **GitHub Actions (CI/CD)**.
 
 ---
 
@@ -16,32 +16,55 @@ Backend-часть веб-приложения для создания и отс
   * у приятной привычки не может быть вознаграждения или связанной привычки;
   * периодичность выполнения привычки — от 1 до 7 дней.
 * **Уведомления в Telegram:** периодическая задача Celery Beat каждую минуту проверяет расписание и отправляет напоминания через Telegram Bot API.
-* **Документация и безопасность:** интерактивная документация API (Swagger / ReDoc) и настройка CORS через переменные окружения.
+* **Документация и безопасность:** интерактивная документация API (Swagger / ReDoc), настройка CORS через переменные окружения, изоляция контейнеров во внутренней сети Docker и запуск приложения от непривилегированного пользователя.
 
 ---
 
 ## Стек технологий
 
 * **Язык и фреймворк:** Python 3.14, Django 5.2, Django REST Framework
-* **База данных:** PostgreSQL
+* **База данных:** PostgreSQL 16
 * **Аутентификация:** SimpleJWT (`djangorestframework-simplejwt`)
-* **Фоновые и периодические задачи:** Celery, Redis, `django-celery-beat`, `eventlet`
+* **Фоновые и периодические задачи:** Celery, Redis 7, `django-celery-beat`, `eventlet`
+* **Веб-сервер и продакшн-среда:** Gunicorn, Nginx 1.27 (обратный прокси и раздача статики)
+* **Контейнеризация и CI/CD:** Docker, Docker Compose, GitHub Actions, Yandex Cloud (Ubuntu VPS)
 * **Интеграции и документация:** Telegram Bot API (`requests`), `drf-yasg` (Swagger / ReDoc), `django-cors-headers`
 * **Тестирование и качество кода:** `APITestCase`, `coverage` (покрытие 94%), `flake8` (PEP 8)
 * **Управление зависимостями:** Poetry
 
 ---
 
+## Архитектура развертывания (Docker & CI/CD)
+
+Проект упакован в 6 изолированных Docker-контейнеров, объединённых во внутреннюю сеть:
+1. **`nginx`** — единая точка входа (порт `80`), принимает внешние запросы, напрямую раздаёт статические файлы (`/static/`) и проксирует API-запросы в Gunicorn.
+2. **`web`** — Django-приложение под управлением WSGI-сервера **Gunicorn** (работает от непривилегированного пользователя `appuser`).
+3. **`db`** — база данных **PostgreSQL 16** с постоянным хранилищем (`postgres_data`), закрытая от прямого доступа извне.
+4. **`redis`** — брокер сообщений и хранилище результатов для фоновых задач, закрытый во внутренней сети Docker.
+5. **`celery`** — обработчик фоновых задач (Celery Worker).
+6. **`celery-beat`** — планировщик периодических задач для рассылки напоминаний в Telegram.
+
+При отправке изменений (`git push`) или открытии Pull Request в GitHub автоматически запускается пайплайн **GitHub Actions (`.github/workflows/ci-cd.yml`)**:
+* **Этап 1 (`test-and-lint`):** проверка стиля кода через `flake8` и запуск автотестов Django с тестовым контейнером PostgreSQL.
+* **Этап 2 (`build-docker`):** тестовая сборка Docker-образа приложения.
+* **Этап 3 (`deploy`):** автоматическое подключение к виртуальной машине в Yandex Cloud по SSH, обновление кода и перезапуск контейнеров (`docker compose up -d --build`).
+
+---
+
 ## Структура проекта
 
 ```text
-coursework_05/                      # Корневая директория курсового проекта «Трекер полезных привычек» (DRF)
+coursework_06/                      # 06-К Корневая директория курсового проекта «Трекер полезных привычек» (DRF + Docker + CI/CD)
+│
+├── .github/                        # 06-К Конфигурация автоматизации GitHub
+│   └── workflows/                  # 06-К Сценарии CI/CD для GitHub Actions
+│       └── ci-cd.yml               # 06-К Пайплайн: проверка кода (flake8), автотесты с PostgreSQL, сборка Docker-образа и автодеплой на сервер по SSH
 │
 ├── config/                         # Главная конфигурационная папка проекта Django
 │   ├── __init__.py                 # Инициализация пакета конфигурации и запуск экземпляра приложения Celery
 │   ├── asgi.py                     # Асинхронный интерфейс веб-сервера
 │   ├── celery.py                   # Конфигурация брокера задач Celery и автопоиск периодических задач в приложениях
-│   ├── settings.py                 # Настройки проекта: PostgreSQL и CORS из .env, DRF, JWT, Celery/Redis, расписание Beat и токен Telegram
+│   ├── settings.py                 # 06-К Настройки проекта: PostgreSQL (DATABASE_*) и CORS из .env, ALLOWED_HOSTS, STATIC_ROOT, DRF, JWT, Celery/Redis и токен Telegram
 │   ├── urls.py                     # Главный файл маршрутизации проекта (админка, users/, habits/, документация Swagger и ReDoc)
 │   └── wsgi.py                     # Синхронный интерфейс веб-сервера
 │
@@ -63,6 +86,9 @@ coursework_05/                      # Корневая директория ку
 │   ├── validators.py               # Валидатор validate_habit (проверка 120 сек, периодичности 1–7 дней, связей и вознаграждений)
 │   └── views.py                    # Generic-контроллеры CRUD для личных привычек и просмотра списка публичных привычек
 │
+├── nginx/                          # 06-К Конфигурация веб-сервера и обратного прокси Nginx
+│   └── nginx.conf                  # 06-К Настройки проксирования API-запросов на Gunicorn (порт 8000) и прямой раздачи статики (/static/)
+│
 ├── users/                          # Приложение «Пользователи» (Кастомная модель, регистрация и JWT-авторизация)
 │   ├── migrations/                 # Папка миграций пользователей в базе данных
 │   │   ├── 0001_initial.py         # Начальная миграция создания кастомной модели User
@@ -77,13 +103,17 @@ coursework_05/                      # Корневая директория ку
 │   └── views.py                    # Контроллер UserCreateAPIView для регистрации новых пользователей
 │
 ├── .coveragerc                     # Конфигурация анализатора покрытия тестами coverage (исключение миграций и служебных файлов)
+├── .dockerignore                   # 06-К Список файлов и папок (.env, .git, __pycache__, .venv), исключаемых из сборки Docker-образа для безопасности
 ├── .env                            # Файл с секретными переменными окружения (ключи Django, БД PostgreSQL, Redis, CORS, Telegram-токен)
 ├── .env.sample                     # Шаблон файла с переменными окружения для репозитория
 ├── .gitignore                      # Список служебных файлов и папок (.env, .coverage, celerybeat-schedule*, .venv), игнорируемых Git
+├── docker-compose.yml              # 06-К Оркестрация всех 6 контейнеров проекта (db, redis, web, celery, celery-beat, nginx) в изолированной сети
+├── Dockerfile                      # 06-К Инструкция сборки легковесного Docker-образа Django-приложения (Python 3.14, Poetry, запуск от непривилегированного пользователя)
 ├── manage.py                       # Главный управляющий скрипт Django-проекта
-├── pyproject.toml                  # Конфигурационный файл Poetry со списком зависимостей (Django, DRF, SimpleJWT, Celery, Redis, drf-yasg, flake8, coverage)
+├── pyproject.toml                  # 06-К Конфигурационный файл Poetry со списком зависимостей (Django, DRF, SimpleJWT, Celery, Redis, Gunicorn, drf-yasg, flake8, coverage)
 ├── poetry.lock                     # Зафиксированные версии установленных библиотек Poetry
-└── README.md                       # Документация проекта с описанием функционала, эндпоинтов и инструкцией по запуску
+└── README.md                       # 06-К Документация проекта с описанием функционала, архитектуры Docker/CI-CD, эндпоинтов и инструкцией по запуску
+
 ```
 #### Список всех ссылок
 * Список личных привычек: http://127.0.0.1:8000/habits/
@@ -93,6 +123,15 @@ coursework_05/                      # Корневая директория ку
 * Административная панель Django: http://127.0.0.1:8000/admin/
 * Документация Swagger UI: http://127.0.0.1:8000/swagger/
 * Документация ReDoc: http://127.0.0.1:8000/redoc/
+
+
+* Список личных привычек: http://153.51.188.126/habits/
+* Регистрация нового пользователя: http://153.51.188.126/register/
+* Авторизация (получение JWT-токенов): http://153.51.188.126/users/login/
+* Обновление токена доступа: http://153.51.188.126/users/token/refresh/
+* Административная панель Django: http://153.51.188.126/admin/
+* Документация Swagger UI: http://153.51.188.126/swagger/
+* Документация ReDoc: http://153.51.188.126/redoc/
 
 ### Основные команды
 
@@ -123,6 +162,7 @@ poetry add celery redis django-celery-beat requests eventlet
 
 
 
+### Запускаем сервер
 #### Запускаем локальный сервер Redis через ярлык в Windows (в новой вкладке терминала)
 Start-Process "C:\Users\User\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\redis-server.lnk"
 
@@ -132,6 +172,9 @@ celery -A config worker -l info -P eventlet
 
 #### Вкладка 2 (Celery Beat)
 celery -A config beat -l info
+
+#### Запускаем сервер через кнопку RUN или камандой
+python manage.py runserver
 
 #### Остановка обработчика Celery Worker и планировщика celery-beat
 Ctrl + C
@@ -145,6 +188,8 @@ from habits.services import send_telegram_message
 
 send_telegram_message('1016577309', 'Тестовое сообщение от SkeyCreziBot!')
 
+
+
 #### Установка инструментов для проверки покрытия тестами и PEP 8
 poetry add --group dev coverage flake8
 
@@ -155,3 +200,9 @@ coverage report -m
 
 #### Форматер текста PEP 8
 flake8 --max-line-length=119 --exclude=migrations,.venv
+
+#### 06-К Установка Gunicorn для продакшн-запуска
+poetry add gunicorn
+
+#### 06-К Принудительно пересобираем свежие образы сервисов из исходного кода и запускаем весь проект в Docker-контейнерах.
+docker compose up --build
